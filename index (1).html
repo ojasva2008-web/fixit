@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FixIt — Ask a Doubt, Get Real Help</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f7f7f5;
+    --surface:#ffffff;
+    --border:#e3e3df;
+    --text:#17191b;
+    --text-soft:#72767a;
+    --text-faint:#a3a7aa;
+    --accent:#2b5fec;
+    --accent-soft:#eaf0ff;
+    --solved:#1f8a5f;
+    --solved-soft:#e8f5ee;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono', monospace;}
+
+  header{
+    border-bottom:1px solid var(--border);
+    background:var(--surface);
+    padding:20px 32px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:16px;
+    position:sticky;
+    top:0;
+    z-index:10;
+  }
+  .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:19px;
+    letter-spacing:-0.2px;
+  }
+  .brand .dot{color:var(--accent);}
+  .brand small{
+    font-family:'IBM Plex Mono', monospace;
+    font-weight:400;
+    font-size:11px;
+    color:var(--text-faint);
+    letter-spacing:0.2px;
+  }
+  .search-box{
+    flex:1;
+    max-width:420px;
+    display:flex;
+    align-items:center;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:9px 12px;
+    gap:8px;
+  }
+  .search-box input{
+    background:none;
+    border:none;
+    outline:none;
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+    width:100%;
+  }
+  .search-box input::placeholder{color:var(--text-faint);}
+  .ask-btn{
+    background:var(--text);
+    color:var(--surface);
+    border:none;
+    font-family:'Sora', sans-serif;
+    font-weight:600;
+    font-size:13.5px;
+    padding:10px 18px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:background .15s ease;
+  }
+  .ask-btn:hover{background:var(--accent);}
+
+  .intro-strip{
+    max-width:1080px;
+    margin:0 auto;
+    padding:28px 32px 0;
+    color:var(--text-soft);
+    font-size:14px;
+    line-height:1.6;
+  }
+  .intro-strip strong{color:var(--text);}
+
+  /* topic grid */
+  .topic-grid-wrap{
+    max-width:1080px;
+    margin:0 auto;
+    padding:24px 32px 4px;
+  }
+  .topic-grid-wrap h4{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:1.2px;
+    color:var(--text-faint);
+    margin:0 0 14px;
+  }
+  .topic-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(140px, 1fr));
+    gap:14px;
+  }
+  .topic-tile{
+    background:var(--surface);
+    border:1.5px solid var(--border);
+    border-radius:10px;
+    padding:16px 14px;
+    cursor:pointer;
+    text-align:left;
+    transition:border-color .15s ease, transform .12s ease;
+  }
+  .topic-tile:hover{border-color:var(--accent); transform:translateY(-2px);}
+  .topic-tile.active{border-color:var(--accent); background:var(--accent-soft);}
+  .topic-tile .pic{
+    width:100%;
+    height:56px;
+    margin-bottom:10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .topic-tile .pic svg{width:44px; height:44px;}
+  .topic-tile .name{
+    font-family:'Sora', sans-serif;
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--text);
+    margin-bottom:2px;
+  }
+  .topic-tile .count{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    color:var(--text-faint);
+  }
+  .topic-tile.active .count{color:var(--accent);}
+
+  .layout{
+    max-width:1080px;
+    margin:0 auto;
+    padding:20px 32px 70px;
+  }
+
+  .sort-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:18px;
+    padding-bottom:14px;
+    border-bottom:1px solid var(--border);
+  }
+  .sort-row .count-label{font-size:13px; color:var(--text-faint);}
+  .sort-row select{
+    background:none;
+    color:var(--text-soft);
+    border:none;
+    padding:4px 0;
+    font-family:'Inter', sans-serif;
+    font-size:13px;
+    cursor:pointer;
+  }
+
+  .q-card{
+    display:flex;
+    gap:14px;
+    padding:18px 4px;
+    border-bottom:1px solid var(--border);
+    cursor:pointer;
+    align-items:flex-start;
+  }
+  .q-card:hover .q-title{color:var(--accent);}
+
+  .status-box{
+    width:18px;
+    height:18px;
+    border:1.5px solid var(--border);
+    border-radius:4px;
+    flex-shrink:0;
+    margin-top:3px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .status-box.solved{
+    background:var(--solved);
+    border-color:var(--solved);
+    color:#fff;
+    font-size:12px;
+  }
+
+  .q-title{
+    font-family:'Sora', sans-serif;
+    font-size:15.5px;
+    font-weight:600;
+    margin:0 0 5px;
+    color:var(--text);
+    transition:color .12s ease;
+  }
+  .q-body{
+    font-size:13.5px;
+    color:var(--text-soft);
+    line-height:1.5;
+    margin:0 0 9px;
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+  }
+  .q-meta{
+    display:flex;
+    gap:14px;
+    flex-wrap:wrap;
+    align-items:center;
+    font-size:11.5px;
+    color:var(--text-faint);
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .q-meta .topic-tag{color:var(--text-soft);}
+  .q-meta .solved-tag{color:var(--solved);}
+
+  .stat-block{
+    text-align:right;
+    min-width:56px;
+    flex-shrink:0;
+  }
+  .stat-block .num{
+    font-family:'Sora', sans-serif;
+    font-weight:700;
+    font-size:16px;
+    display:block;
+    color:var(--text);
+  }
+  .stat-block .label{
+    font-size:10px;
+    color:var(--text-faint);
+    font-family:'IBM Plex Mono', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.4px;
+  }
+
+  .modal-overlay{
+    display:none;
+    position:fixed; inset:0;
+    background:rgba(20,20,18,0.4);
+    z-index:100;
+    align-items:flex-start;
+    justify-content:center;
+    padding:60px 16px;
+    overflow-y:auto;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:10px;
+    max-width:500px;
+    width:100%;
+    padding:28px 30px;
+  }
+  .modal h2{
+    font-family:'Sora', sans-serif;
+    font-size:18px;
+    margin:0 0 4px;
+  }
+  .modal .sub{font-size:13px; color:var(--text-soft); margin:0 0 20px;}
+  .modal label{
+    display:block;
+    font-size:11px;
+    font-family:'IBM Plex Mono', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--text-faint);
+    margin-bottom:7px;
+    margin-top:16px;
+  }
+  .modal input[type=text], .modal textarea, .modal select{
+    width:100%;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+  }
+  .modal textarea{min-height:90px; resize:vertical;}
+  .modal-actions{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top:22px;
+  }
+  .btn-ghost{
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text-soft);
+    padding:9px 16px;
+    border-radius:6px;
+    cursor:pointer;
+    font-family:'Inter', sans-serif;
+    font-size:13.5px;
+  }
+  .btn-ghost:hover{color:var(--text); border-color:var(--text-faint);}
+
+  .detail-back{
+    background:none;
+    border:none;
+    color:var(--text-faint);
+    cursor:pointer;
+    font-size:13px;
+    margin-bottom:20px;
+    padding:0;
+    font-family:'IBM Plex Mono', monospace;
+  }
+  .detail-back:hover{color:var(--accent);}
+  .detail-header{
+    border-bottom:1px solid var(--border);
+    padding-bottom:24px;
+    margin-bottom:24px;
+  }
+  .detail-header h1{
+    font-family:'Sora', sans-serif;
+    font-size:21px;
+    font-weight:700;
+    margin:12px 0 12px;
+    line-height:1.3;
+  }
+  .detail-header .q-body{-webkit-line-clamp:unset; margin-bottom:0; font-size:14px;}
+  .answers-head{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    font-weight:500;
+    margin:0 0 16px;
+    color:var(--text-faint);
+  }
+  .answer-card{
+    border-bottom:1px solid var(--border);
+    padding:16px 4px;
+    margin-bottom:0;
+    display:flex;
+    gap:16px;
+  }
+  .answer-card.accepted{background:var(--solved-soft); border-radius:8px; padding:16px; margin-bottom:4px; border-bottom:none;}
+  .answer-vote{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:2px;
+    min-width:34px;
+  }
+  .answer-vote button{
+    background:none;
+    border:none;
+    color:var(--text-faint);
+    width:24px;height:24px;
+    cursor:pointer;
+    font-size:13px;
+  }
+  .answer-vote button:hover{color:var(--text);}
+  .answer-vote button.voted{color:var(--accent);}
+  .answer-vote .n{font-weight:700; font-family:'Sora', sans-serif; font-size:13px; color:var(--text);}
+  .answer-body{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--text);
+    flex:1;
+  }
+  .accept-btn{
+    margin-top:10px;
+    background:none;
+    border:1px solid var(--border);
+    color:var(--text-soft);
+    font-size:11.5px;
+    font-family:'IBM Plex Mono', monospace;
+    padding:5px 10px;
+    border-radius:5px;
+    cursor:pointer;
+  }
+  .accept-btn:hover{border-color:var(--solved); color:var(--solved);}
+  .accept-btn.is-accepted{background:var(--solved); color:#fff; border-color:var(--solved);}
+  .answer-author{
+    font-size:11px;
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--text-faint);
+    margin-top:10px;
+  }
+  .add-answer{
+    padding-top:24px;
+  }
+  .add-answer label{
+    font-size:11px;
+    font-family:'IBM Plex Mono', monospace;
+    text-transform:uppercase;
+    letter-spacing:0.6px;
+    color:var(--text-faint);
+    display:block;
+    margin-bottom:10px;
+  }
+  .add-answer textarea{
+    width:100%;
+    min-height:80px;
+    background:var(--bg);
+    border:1px solid var(--border);
+    border-radius:6px;
+    padding:10px 12px;
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    font-size:14px;
+    resize:vertical;
+    margin-bottom:12px;
+  }
+  .empty{
+    text-align:center;
+    padding:50px 20px;
+    color:var(--text-faint);
+    font-size:13.5px;
+    font-family:'IBM Plex Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <span>FixIt<span class="dot">.</span></span>
+    <small>real doubts, real fixes</small>
+  </div>
+  <div class="search-box">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#a3a7aa" stroke-width="2"/><path d="M21 21l-4-4" stroke="#a3a7aa" stroke-width="2" stroke-linecap="round"/></svg>
+    <input type="text" id="search-input" placeholder="Search doubts..." oninput="render()">
+  </div>
+  <button class="ask-btn" onclick="openModal()">+ Ask a doubt</button>
+</header>
+
+<div class="intro-strip">
+  <strong>FixIt is for one thing only:</strong> getting unstuck on a specific problem — a car making a weird noise, a homework question you can't crack, a form check on your squat. No debates, no opinion threads. Just the doubt, and people who've solved it before.
+</div>
+
+<div class="topic-grid-wrap">
+  <h4>Browse by topic</h4>
+  <div class="topic-grid" id="topic-grid"></div>
+</div>
+
+<div class="layout">
+  <div class="main">
+    <div id="list-view">
+      <div class="sort-row">
+        <span class="count-label mono" id="result-count"></span>
+        <select id="sort-select" onchange="render()">
+          <option value="active">Recently active</option>
+          <option value="unsolved">Unsolved first</option>
+          <option value="votes">Most upvoted answer</option>
+        </select>
+      </div>
+      <div id="q-list"></div>
+    </div>
+
+    <div id="detail-view" style="display:none;"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h2>Ask your doubt</h2>
+    <p class="sub">Be specific — "2015 Honda City makes a ticking noise at idle" beats "car problem".</p>
+    <label for="m-title">What's the problem, in one line?</label>
+    <input type="text" id="m-title" maxlength="120" placeholder="e.g. Car engine ticking noise only when idle">
+    <label for="m-body">Details</label>
+    <textarea id="m-body" placeholder="What have you tried? When does it happen? Any context that'd help someone answer well."></textarea>
+    <label for="m-topic">Topic</label>
+    <select id="m-topic"></select>
+    <div class="modal-actions">
+      <button class="btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="ask-btn" onclick="submitQuestion()">Post doubt</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOPICS = ["Car & Mechanical", "Homework Help", "Home & DIY", "Computers & Tech", "Cooking", "Working Out"];
+
+const TOPIC_ICONS = {
+  "Car & Mechanical": `<svg viewBox="0 0 48 48" fill="none"><path d="M8 28l3-10a4 4 0 0 1 3.8-2.7h18.4A4 4 0 0 1 37 18l3 10" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="6" y="28" width="36" height="9" rx="2.5" stroke="#2b5fec" stroke-width="2.2"/><circle cx="14" cy="37" r="3.4" fill="#2b5fec"/><circle cx="34" cy="37" r="3.4" fill="#2b5fec"/><path d="M14 21h5M29 21h5" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  "Homework Help": `<svg viewBox="0 0 48 48" fill="none"><path d="M12 8h18l6 6v26a2 2 0 0 1-2 2H12a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z" stroke="#2b5fec" stroke-width="2.2" stroke-linejoin="round"/><path d="M30 8v6h6" stroke="#2b5fec" stroke-width="2.2" stroke-linejoin="round"/><path d="M15 22h14M15 27h14M15 32h9" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  "Home & DIY": `<svg viewBox="0 0 48 48" fill="none"><path d="M8 22L24 9l16 13" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 19v18a2 2 0 0 0 2 2h20a2 2 0 0 0 2-2V19" stroke="#2b5fec" stroke-width="2.2" stroke-linejoin="round"/><rect x="20" y="28" width="8" height="11" stroke="#2b5fec" stroke-width="2.2"/></svg>`,
+  "Computers & Tech": `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="11" width="34" height="21" rx="2" stroke="#2b5fec" stroke-width="2.2"/><path d="M17 39h14M24 32v7" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/><path d="M15 20l4 4-4 4M26 28h6" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  "Cooking": `<svg viewBox="0 0 48 48" fill="none"><path d="M9 24a15 15 0 0 1 30 0" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/><path d="M6 24h36" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/><path d="M9 24v3a4 4 0 0 0 4 4h22a4 4 0 0 0 4-4v-3" stroke="#2b5fec" stroke-width="2.2" stroke-linejoin="round"/><path d="M20 10c0 2-2 2-2 4M27 10c0 2-2 2-2 4" stroke="#2b5fec" stroke-width="2" stroke-linecap="round"/></svg>`,
+  "Working Out": `<svg viewBox="0 0 48 48" fill="none"><rect x="4" y="20" width="6" height="8" rx="1.5" stroke="#2b5fec" stroke-width="2.2"/><rect x="38" y="20" width="6" height="8" rx="1.5" stroke="#2b5fec" stroke-width="2.2"/><rect x="10" y="17" width="4" height="14" rx="1.5" fill="#2b5fec"/><rect x="34" y="17" width="4" height="14" rx="1.5" fill="#2b5fec"/><path d="M14 24h20" stroke="#2b5fec" stroke-width="2.2" stroke-linecap="round"/></svg>`
+};
+
+let questions = [
+  {
+    id:1, title:"Engine makes a ticking noise only when idle",
+    body:"2015 sedan, ticking sound goes away once I start driving but comes back at every red light. No check engine light. Oil was changed 2 months ago.",
+    topic:"Car & Mechanical", createdAt: Date.now()-1000*60*60*3,
+    answers:[
+      {id:1, author:"Deepak", text:"Sounds like it could be lifter tick — common if oil viscosity is slightly off for your engine. Check what oil grade your manual actually specifies vs what the shop used.", votes:6, myVote:0},
+      {id:2, author:"Neha", text:"Could also be a loose heat shield rattling near the exhaust manifold — that only shows up at idle too and is way cheaper to fix than lifters.", votes:2, myVote:0}
+    ],
+    acceptedAnswerId:1
+  },
+  {
+    id:2, title:"Stuck on integration by parts — when do I pick u and dv?",
+    body:"I get the formula but I keep picking the wrong u and dv and the integral gets more complicated instead of simpler. Is there a rule of thumb?",
+    topic:"Homework Help", createdAt: Date.now()-1000*60*60*20,
+    answers:[
+      {id:3, author:"Aditi", text:"Use LIATE as a rough priority order for choosing u: Log, Inverse trig, Algebraic, Trig, Exponential. Whichever appears first in that list is usually your u.", votes:9, myVote:0}
+    ],
+    acceptedAnswerId:3
+  },
+  {
+    id:3, title:"Bathroom sink drains painfully slow but isn't fully clogged",
+    body:"Water still goes down, just very slowly over a couple minutes. No plunger available right now.",
+    topic:"Home & DIY", createdAt: Date.now()-1000*60*60*45,
+    answers:[],
+    acceptedAnswerId:null
+  },
+  {
+    id:4, title:"Laptop fan runs loud even when I'm not doing anything heavy",
+    body:"Just browsing / writing docs, no games or video editing, but the fan spins up like I'm rendering something.",
+    topic:"Computers & Tech", createdAt: Date.now()-1000*60*60*10,
+    answers:[
+      {id:4, author:"Farhan", text:"Check Task Manager / Activity Monitor sorted by CPU — a background browser tab or an update check is usually the culprit, not the visible app.", votes:4, myVote:0}
+    ],
+    acceptedAnswerId:null
+  },
+  {
+    id:5, title:"Bread came out dense and didn't rise properly",
+    body:"Followed a basic white bread recipe, let it proof for an hour, but it barely rose and came out heavy.",
+    topic:"Cooking", createdAt: Date.now()-1000*60*60*70,
+    answers:[
+      {id:5, author:"Sana", text:"Most likely your yeast is dead or your proofing spot was too cold — try proofing in an oven with just the light on next time, and test yeast in warm water with a pinch of sugar first.", votes:7, myVote:0}
+    ],
+    acceptedAnswerId:5
+  },
+  {
+    id:6, title:"Knee clicks during squats but doesn't hurt — should I stop?",
+    body:"No pain at all, just an audible click around the bottom of the squat. Started last week after increasing weight.",
+    topic:"Working Out", createdAt: Date.now()-1000*60*60*5,
+    answers:[
+      {id:6, author:"Kabir", text:"Painless clicking is usually just tendons/ligaments shifting over the joint (crepitus) — common when you increase load quickly. Keep an eye on it, but no need to stop unless pain or swelling shows up.", votes:5, myVote:0}
+    ],
+    acceptedAnswerId:6
+  }
+];
+
+let activeTopic = "All";
+let currentDetailId = null;
+let nextQId = 7;
+let nextAId = 7;
+
+function renderTopicGrid(){
+  const all = ["All", ...TOPICS];
+  const el = document.getElementById('topic-grid');
+  el.innerHTML = all.map(t => {
+    const count = t === "All" ? questions.length : questions.filter(q=>q.topic===t).length;
+    const icon = t === "All"
+      ? `<svg viewBox="0 0 48 48" fill="none"><rect x="7" y="7" width="14" height="14" rx="2" stroke="#2b5fec" stroke-width="2.2"/><rect x="27" y="7" width="14" height="14" rx="2" stroke="#2b5fec" stroke-width="2.2"/><rect x="7" y="27" width="14" height="14" rx="2" stroke="#2b5fec" stroke-width="2.2"/><rect x="27" y="27" width="14" height="14" rx="2" stroke="#2b5fec" stroke-width="2.2"/></svg>`
+      : TOPIC_ICONS[t];
+    return `<div class="topic-tile ${t===activeTopic?'active':''}" onclick="setTopic('${t}')">
+      <div class="pic">${icon}</div>
+      <div class="name">${t}</div>
+      <div class="count">${count} doubt${count===1?'':'s'}</div>
+    </div>`;
+  }).join('');
+}
+
+function setTopic(t){
+  activeTopic = t;
+  renderTopicGrid();
+  render();
+}
+
+function timeAgo(ts){
+  const mins = Math.floor((Date.now()-ts)/60000);
+  if(mins < 60) return mins + "m ago";
+  const hrs = Math.floor(mins/60);
+  if(hrs < 24) return hrs + "h ago";
+  return Math.floor(hrs/24) + "d ago";
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function render(){
+  if(currentDetailId !== null){ renderDetail(); return; }
+  document.getElementById('list-view').style.display = 'block';
+  document.getElementById('detail-view').style.display = 'none';
+
+  const searchTerm = document.getElementById('search-input').value.trim().toLowerCase();
+  const sortMode = document.getElementById('sort-select').value;
+
+  let list = activeTopic === "All" ? [...questions] : questions.filter(q=>q.topic===activeTopic);
+  if(searchTerm){
+    list = list.filter(q => q.title.toLowerCase().includes(searchTerm) || q.body.toLowerCase().includes(searchTerm));
+  }
+
+  list.sort((a,b) => {
+    if(sortMode === 'unsolved'){
+      const aSolved = a.acceptedAnswerId ? 1 : 0;
+      const bSolved = b.acceptedAnswerId ? 1 : 0;
+      if(aSolved !== bSolved) return aSolved - bSolved;
+      return b.createdAt - a.createdAt;
+    }
+    if(sortMode === 'votes'){
+      const aMax = Math.max(0, ...a.answers.map(x=>x.votes));
+      const bMax = Math.max(0, ...b.answers.map(x=>x.votes));
+      return bMax - aMax;
+    }
+    return b.createdAt - a.createdAt;
+  });
+
+  document.getElementById('result-count').textContent = `${list.length} doubt${list.length===1?'':'s'}`;
+
+  const container = document.getElementById('q-list');
+  if(list.length === 0){
+    container.innerHTML = `<div class="empty">No doubts found here yet. Be the first to ask one in this topic.</div>`;
+    return;
+  }
+
+  container.innerHTML = list.map(q => {
+    return `
+    <div class="q-card" onclick="openDetail(${q.id})">
+      <div class="status-box ${q.acceptedAnswerId ? 'solved':''}">${q.acceptedAnswerId ? '✓':''}</div>
+      <div style="flex:1;">
+        <h3 class="q-title">${escapeHtml(q.title)}</h3>
+        <p class="q-body">${escapeHtml(q.body)}</p>
+        <div class="q-meta">
+          <span class="topic-tag">${q.topic}</span>
+          ${q.acceptedAnswerId ? '<span class="solved-tag">Solved</span>' : ''}
+          <span>${timeAgo(q.createdAt)}</span>
+        </div>
+      </div>
+      <div class="stat-block">
+        <span class="num">${q.answers.length}</span>
+        <span class="label">answers</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openDetail(id){
+  currentDetailId = id;
+  renderDetail();
+}
+
+function closeDetail(){
+  currentDetailId = null;
+  render();
+}
+
+function renderDetail(){
+  const q = questions.find(q=>q.id===currentDetailId);
+  if(!q){ closeDetail(); return; }
+  document.getElementById('list-view').style.display = 'none';
+  const view = document.getElementById('detail-view');
+  view.style.display = 'block';
+
+  const sortedAnswers = [...q.answers].sort((a,b) => {
+    if(a.id === q.acceptedAnswerId) return -1;
+    if(b.id === q.acceptedAnswerId) return 1;
+    return b.votes - a.votes;
+  });
+
+  view.innerHTML = `
+    <button class="detail-back" onclick="closeDetail()">← back to all doubts</button>
+    <div class="detail-header">
+      <div class="q-meta">
+        <span class="topic-tag">${q.topic}</span>
+        ${q.acceptedAnswerId ? '<span class="solved-tag">Solved</span>' : ''}
+        <span>${timeAgo(q.createdAt)}</span>
+      </div>
+      <h1>${escapeHtml(q.title)}</h1>
+      <p class="q-body">${escapeHtml(q.body || "No extra details given.")}</p>
+    </div>
+
+    <div class="answers-head">${q.answers.length} answer${q.answers.length===1?'':'s'}</div>
+    <div id="answers-list">
+      ${sortedAnswers.length === 0
+        ? '<div class="empty">No answers yet — know how to help? Be the first.</div>'
+        : sortedAnswers.map(a => `
+          <div class="answer-card ${a.id===q.acceptedAnswerId ? 'accepted':''}">
+            <div class="answer-vote">
+              <button class="${a.myVote===1?'voted':''}" onclick="voteAnswer(${q.id},${a.id},1)">▲</button>
+              <span class="n">${a.votes}</span>
+              <button class="${a.myVote===-1?'voted':''}" onclick="voteAnswer(${q.id},${a.id},-1)">▼</button>
+            </div>
+            <div class="answer-body">
+              ${escapeHtml(a.text)}
+              <div class="answer-author">— ${escapeHtml(a.author)}</div>
+              <button class="accept-btn ${a.id===q.acceptedAnswerId?'is-accepted':''}" onclick="toggleAccept(${q.id},${a.id})">
+                ${a.id===q.acceptedAnswerId ? '✓ accepted answer' : 'mark as accepted'}
+              </button>
+            </div>
+          </div>
+        `).join('')
+      }
+    </div>
+
+    <div class="add-answer">
+      <label>Know the answer?</label>
+      <textarea id="new-answer-text" placeholder="Explain how to fix / solve this..."></textarea>
+      <button class="ask-btn" onclick="submitAnswer(${q.id})">Post answer</button>
+    </div>
+  `;
+}
+
+function voteAnswer(qId, aId, dir){
+  const q = questions.find(q=>q.id===qId);
+  const a = q.answers.find(a=>a.id===aId);
+  if(a.myVote === dir){
+    a.votes -= dir;
+    a.myVote = 0;
+  } else {
+    a.votes += dir - a.myVote;
+    a.myVote = dir;
+  }
+  renderDetail();
+}
+
+function toggleAccept(qId, aId){
+  const q = questions.find(q=>q.id===qId);
+  q.acceptedAnswerId = q.acceptedAnswerId === aId ? null : aId;
+  renderDetail();
+}
+
+function submitAnswer(qId){
+  const text = document.getElementById('new-answer-text').value.trim();
+  if(!text) return;
+  const q = questions.find(q=>q.id===qId);
+  q.answers.push({id: nextAId++, author:"You", text, votes:0, myVote:0});
+  renderDetail();
+}
+
+function openModal(){
+  const sel = document.getElementById('m-topic');
+  sel.innerHTML = TOPICS.map(t => `<option value="${t}">${t}</option>`).join('');
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function closeModal(){
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('m-title').value = '';
+  document.getElementById('m-body').value = '';
+}
+function submitQuestion(){
+  const title = document.getElementById('m-title').value.trim();
+  const body = document.getElementById('m-body').value.trim();
+  const topic = document.getElementById('m-topic').value;
+  if(!title){
+    document.getElementById('m-title').style.borderColor = '#e05a5a';
+    return;
+  }
+  questions.unshift({
+    id: nextQId++, title, body, topic,
+    createdAt: Date.now(), answers: [], acceptedAnswerId: null
+  });
+  closeModal();
+  activeTopic = "All";
+  renderTopicGrid();
+  document.getElementById('sort-select').value = 'active';
+  render();
+}
+
+renderTopicGrid();
+render();
+</script>
+</body>
+</html>
